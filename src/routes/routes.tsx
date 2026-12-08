@@ -10,6 +10,7 @@ import ExperiencesPage from "../pages/dashboard/ExperiencesPage/ExperiencesPage"
 import ContactsPage from "../pages/dashboard/ContactsPage/ContactsPage";
 import PublicRoute from "./Public.routes";
 import AboutPage from "../pages/dashboard/AboutPage/AboutPage";
+import AchievementsPage from "../pages/dashboard/AchievementsPage/AchievementsPage";
 
 const router = createBrowserRouter([
   {
@@ -45,6 +46,10 @@ const router = createBrowserRouter([
       {
         path: "/dashboard/about",
         element: <AboutPage />,
+      },
+      {
+        path: "/dashboard/achievements",
+        element: <AchievementsPage />,
       },
     ],
   },

@@ -8,6 +8,7 @@ import {
   LogOut,
   Mail,
   Settings,
+  Trophy,
   User,
 } from "lucide-react";
 import { Link, useLocation } from "react-router";
@@ -54,6 +55,15 @@ const sidebarItems = [
       </Link>
     ),
     icon: <GraduationCap className="w-5 h-5" />,
+  },
+  {
+    key: "/dashboard/achievements",
+    label: (
+      <Link to="/dashboard/achievements" className="text-sm font-medium">
+        Achievements
+      </Link>
+    ),
+    icon: <Trophy className="w-5 h-5" />,
   },
   {
     key: "/dashboard/contacts",

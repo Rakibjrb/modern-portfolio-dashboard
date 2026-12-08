@@ -75,6 +75,6 @@ const baseQueryWithRefreshToken = async (
 export const baseApi = createApi({
   reducerPath: "baseApi",
   baseQuery: baseQueryWithRefreshToken,
-  tagTypes: ["auth", "Projects", "Contacts", "Experiences", "About"],
+  tagTypes: ["auth", "Projects", "Contacts", "Experiences", "About", "Achievements"],
   endpoints: () => ({}),
 });
