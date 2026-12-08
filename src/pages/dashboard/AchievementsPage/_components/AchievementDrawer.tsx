@@ -1,21 +1,18 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { Input, InputNumber, ConfigProvider, theme } from "antd";
 import {
   X,
-  Upload,
   Plus,
   Trash2,
   Eye,
   Edit3,
   Check,
   Loader2,
-  Image as ImageIcon,
 } from "lucide-react";
-import { toast } from "sonner";
 import { type IAchievement, type IAchievementFormValues } from "../types";
 import { useGetAchievementBySlugQuery } from "../../../../redux/features/achievements/achievementApi";
-import { useUploadImageMutation } from "../../../../redux/features/uploadApi";
+import UploadImage from "../../../../components/common/UploadImage";
 
 const { TextArea } = Input;
 
@@ -44,10 +41,6 @@ export function AchievementDrawer({
   isSaving = false,
 }: AchievementDrawerProps) {
   const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
-  const [uploadingThumb, setUploadingThumb] = useState(false);
-  const [uploadingGalleryIdx, setUploadingGalleryIdx] = useState<number | null>(null);
-
-  const [uploadImage] = useUploadImageMutation();
 
   const { data: detailResponse, isFetching: isFetchingDetail } =
     useGetAchievementBySlugQuery(achievementToEdit?.slug || "", {
@@ -70,6 +63,7 @@ export function AchievementDrawer({
   });
 
   const thumbnailValue = watch("thumbnail");
+  const imagesValues = watch("images");
   const detailsValue = watch("details");
 
   useEffect(() => {
@@ -104,31 +98,6 @@ export function AchievementDrawer({
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)+/g, "");
       setValue("slug", generatedSlug);
-    }
-  };
-
-  const handleFileUpload = async (
-    file: File,
-    onSuccess: (url: string) => void,
-    setLoading: (loading: boolean) => void
-  ) => {
-    const formData = new FormData();
-    formData.append("image", file);
-    setLoading(true);
-    try {
-      const res: any = await uploadImage(formData).unwrap();
-      const uploadedUrl =
-        res?.data?.url || res?.data?.secure_url || res?.url || res?.data;
-      if (typeof uploadedUrl === "string" && uploadedUrl) {
-        onSuccess(uploadedUrl);
-        toast.success("Image uploaded successfully");
-      } else {
-        toast.error("Unexpected upload response format");
-      }
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to upload image");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -267,76 +236,13 @@ export function AchievementDrawer({
                   />
                 </div>
 
-                {/* Thumbnail */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                    Thumbnail Image *
-                  </label>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="relative h-24 w-36 shrink-0 overflow-hidden rounded-xl border border-slate-700 bg-slate-950 flex items-center justify-center">
-                      {thumbnailValue ? (
-                        <img
-                          src={thumbnailValue}
-                          alt="Thumbnail preview"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="h-6 w-6 text-slate-600" />
-                      )}
-                    </div>
-
-                    <div className="flex-1 space-y-2">
-                      <Controller
-                        name="thumbnail"
-                        control={control}
-                        rules={{ required: "Thumbnail URL is required" }}
-                        render={({ field, fieldState }) => (
-                          <div>
-                            <Input
-                              {...field}
-                              size="large"
-                              placeholder="https://res.cloudinary.com/..."
-                              status={fieldState.error ? "error" : ""}
-                            />
-                            {fieldState.error && (
-                              <span className="text-[11px] text-rose-400 mt-1 block">
-                                {fieldState.error.message}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      />
-
-                      <label className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors cursor-pointer">
-                        {uploadingThumb ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
-                        ) : (
-                          <Upload className="h-3.5 w-3.5 text-amber-400" />
-                        )}
-                        <span>
-                          {uploadingThumb ? "Uploading..." : "Upload Thumbnail"}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          disabled={uploadingThumb}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              handleFileUpload(
-                                file,
-                                (url) => setValue("thumbnail", url),
-                                setUploadingThumb
-                              );
-                            }
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
+                {/* Thumbnail Upload Zone & URL */}
+                <UploadImage
+                  thumbnail={thumbnailValue}
+                  setThumbnail={(link) =>
+                    setValue("thumbnail", link, { shouldValidate: true })
+                  }
+                />
 
                 {/* Gallery Images */}
                 <div>
@@ -358,56 +264,30 @@ export function AchievementDrawer({
                       No gallery images added.
                     </p>
                   ) : (
-                    <div className="space-y-2.5">
+                    <div className="space-y-4">
                       {fields.map((item, idx) => (
-                        <div key={item.id} className="flex items-center gap-2">
-                          <Controller
-                            name={`images.${idx}.url`}
-                            control={control}
-                            render={({ field }) => (
-                              <Input
-                                {...field}
-                                size="large"
-                                placeholder={`Image URL #${idx + 1}...`}
-                              />
-                            )}
+                        <div
+                          key={item.id}
+                          className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-slate-400">
+                              Gallery Image #{idx + 1}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => remove(idx)}
+                              className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                          <UploadImage
+                            thumbnail={imagesValues?.[idx]?.url || ""}
+                            setThumbnail={(link) =>
+                              setValue(`images.${idx}.url`, link)
+                            }
                           />
-                          <label className="flex h-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-300 hover:bg-slate-700 cursor-pointer">
-                            {uploadingGalleryIdx === idx ? (
-                              <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
-                            ) : (
-                              <Upload className="h-4 w-4 text-amber-400" />
-                            )}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              disabled={uploadingGalleryIdx === idx}
-                              onChange={(
-                                e: React.ChangeEvent<HTMLInputElement>
-                              ) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  handleFileUpload(
-                                    file,
-                                    (url) => setValue(`images.${idx}.url`, url),
-                                    (loading) =>
-                                      setUploadingGalleryIdx(
-                                        loading ? idx : null
-                                      )
-                                  );
-                                }
-                                e.target.value = "";
-                              }}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => remove(idx)}
-                            className="rounded-lg p-2 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
                         </div>
                       ))}
                     </div>
